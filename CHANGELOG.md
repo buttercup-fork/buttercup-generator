@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+ * **Breaking** (building from source): requires NodeJS 22 or newer (`engines`)
+ * No runtime dependencies: `deep-freeze` is replaced by `Object.freeze` on the character sets and on each set (still frozen at both levels)
+ * Dev tooling: mocha 5 → 12, prettier 1 → 3 (code reformatted, `prettier-check` dropped), coverage with `c8`, lint-staged 10 → 16, husky 5 → 4 (the version whose `package.json` hook config the repo uses), `np` removed; `npm audit` clean
  * CI: a GitHub Actions workflow (also run by the fork's Forgejo) runs the unit tests on Node 22 and 24 and checks formatting. The Travis config (Node 12 and 14) is removed
  * Word passwords use the 8,192-word list (Orchard Street Medium, prepared upstream as `words2.json` but never switched on) instead of the 1,700-word one: 13 bits per word instead of 10.7, so 4 words give 52 bits instead of 43. Words are 3 to 10 letters, a to z. The old list is removed
  * Fix biased passwords: the last character of every set (`Z`, `z`, `9`, `-`, ...) and the last word of the list never came out. Random numbers are now uniform over both bounds (rejection sampling over `crypto.getRandomValues`), which replaces `brorand`
