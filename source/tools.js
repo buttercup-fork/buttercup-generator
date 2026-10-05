@@ -1,13 +1,7 @@
 function removeIdenticalNeighbours(items) {
-    let lastItem;
-    return items.filter((item, index) => {
-        if (index === 0) {
-            return true;
-        }
-        const lastWasSame = lastItem === item;
-        lastItem = item;
-        return !lastWasSame;
-    });
+    return items.filter(
+        (item, index) => index === 0 || item !== items[index - 1]
+    );
 }
 
 module.exports = {

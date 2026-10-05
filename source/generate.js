@@ -13,13 +13,15 @@ function chooseRandomCharacterSets(characterSetConfigurations, count) {
         (total, next) => next.frequency + total,
         0
     );
-    return generateRandomNumbers(0, totalLength - 1).then(randomNumbers =>
-        randomNumbers.map(steps => {
-            return characterSetConfigurations.find(charSet => {
-                steps -= charSet.frequency;
-                return steps <= 0;
-            });
-        })
+    // A set with frequency f owns f of the numbers 0 ... total - 1
+    return generateRandomNumbers(0, totalLength - 1, count).then(
+        randomNumbers =>
+            randomNumbers.map(steps => {
+                return characterSetConfigurations.find(charSet => {
+                    steps -= charSet.frequency;
+                    return steps < 0;
+                });
+            })
     );
 }
 
@@ -50,14 +52,14 @@ function generateCharacterBasedPassword(config) {
             const charactersNeeded = targetLength - currentParts.length;
             return chooseRandomCharacterSets(characterSets, charactersNeeded)
                 .then(sets => {
+                    // Checked together with the parts so far: the first new
+                    // set may equal the last one already chosen
+                    const parts = [...currentParts, ...sets];
                     return randomCharConfig.allowRepeatingSets
-                        ? sets
-                        : removeIdenticalNeighbours(sets);
+                        ? parts
+                        : removeIdenticalNeighbours(parts);
                 })
-                .then(sets => {
-                    currentParts.push(...sets);
-                    return buildPasswordContents(currentParts, calls + 1);
-                });
+                .then(parts => buildPasswordContents(parts, calls + 1));
         }
         return currentParts;
     };

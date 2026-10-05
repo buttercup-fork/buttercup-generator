@@ -1,9 +1,11 @@
-const randomBytes = require("brorand");
+const { webcrypto } = require("crypto");
 const words = require("../resources/words.json");
+
+const UINT32_RANGE = 0x100000000;
 
 const __builtInRNG = items => {
     return Promise.resolve(
-        items.map(item => getRandomNumberFromBytes(item.min, item.max))
+        items.map(item => getRandomInteger(item.min, item.max))
     );
 };
 
@@ -27,20 +29,27 @@ function generateRandomNumbers(lowerBound, upperBound, count = 1) {
     return generateRandomNumberBatch(work);
 }
 
-function getRandomNumberFromBytes(min, max) {
-    const size = max - min;
-    if (size === 0) {
-        return min;
-    } else if (size < 0) {
+// A uniform integer in [min, max], both included. Draws that fall in the
+// incomplete last block of 2^32 are thrown away and drawn again, so every
+// value is equally likely (rejection sampling).
+function getRandomInteger(min, max) {
+    if (!Number.isInteger(min) || !Number.isInteger(max) || max < min) {
         throw new Error(
             `Invalid boundaries for random number: ${min} - ${max}`
         );
     }
-    const maxNum8 = new Uint8Array([255, 255, 255, 255]);
-    const [maxNum] = new Uint32Array(maxNum8.buffer);
-    const randBytes = randomBytes(4);
-    const [randNum] = new Uint32Array(randBytes.buffer);
-    return Math.floor(randNum / maxNum * size) + min;
+    const range = max - min + 1;
+    if (range === 1) {
+        return min;
+    } else if (range > UINT32_RANGE) {
+        throw new Error(`Random number range too large: ${min} - ${max}`);
+    }
+    const limit = UINT32_RANGE - UINT32_RANGE % range;
+    const value = new Uint32Array(1);
+    do {
+        webcrypto.getRandomValues(value);
+    } while (value[0] >= limit);
+    return min + value[0] % range;
 }
 
 function getRandomWords(count) {
