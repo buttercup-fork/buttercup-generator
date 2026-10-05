@@ -59,7 +59,7 @@ config.randomCharacters.enabledCharacterSets = Object.keys(config.randomCharacte
 **Important note**: Limiting the character sets, as well as enforcing strict non-repeat rules, may cause the password generator to throw. You should gracefully handle thrown errors in any interface this component is used.
 
 #### Random word configuration
-After setting `config.mode` to "words", you can use the `config.randomWords` object to configure the generation. Set the number of generated words by using `config.randomWords.length` to the desired count. The words are joined by the string `config.randomWords.separator`.
+After setting `config.mode` to "words", you can use the `config.randomWords` object to configure the generation. Set the number of generated words by using `config.randomWords.length` to the desired count. The words are joined by the string `config.randomWords.separator`. Words come from an 8,192-word list (`resources/words.json`, the Orchard Street Medium list), so each word adds 13 bits: 4 words give 52 bits, 5 give 65.
 
 ### Setup for platforms other than NodeJS
 An asynchronous random number generator is used so that other platforms may easily be supported. Random number generation doesn't work well in the browser (in a broad sense), and doesn't really work at all in React-Native (crypto PRNG).
