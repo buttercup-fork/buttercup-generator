@@ -52,6 +52,64 @@ describe("generate", function() {
             );
         });
 
+        it("uses each set as often as its frequency says, and every character", function() {
+            const config = this.genericConfig.randomCharacters;
+            config.allowRepeatingCharacters = true;
+            const work = [];
+            for (let i = 0; i < 1000; i += 1) {
+                work.push(generateCharacterBasedPassword(this.genericConfig));
+            }
+            return Promise.all(work).then(passwords => {
+                const characters = passwords.join("");
+                const sets = config.enabledCharacterSets.map(
+                    name => config.characterSets[name]
+                );
+                const total = sets.reduce((sum, set) => sum + set.frequency, 0);
+                sets.forEach(({ frequency, set }) => {
+                    const count = characters
+                        .split("")
+                        .filter(char => set.includes(char)).length;
+                    // 20,000 characters: 1.5 percentage points is over 8
+                    // standard deviations for every default set
+                    expect(count / characters.length).to.be.closeTo(
+                        frequency / total,
+                        0.015
+                    );
+                    set.split("").forEach(char => {
+                        expect(characters).to.include(char);
+                    });
+                });
+            });
+        });
+
+        it("generates long passwords", function() {
+            const config = this.genericConfig.randomCharacters;
+            config.allowRepeatingCharacters = true;
+            config.length = 2000;
+            return generateCharacterBasedPassword(this.genericConfig).then(
+                password => {
+                    expect(password).to.have.lengthOf(2000);
+                }
+            );
+        });
+
+        it("never puts two characters of the same set side by side when asked", function() {
+            const config = this.genericConfig.randomCharacters;
+            config.allowRepeatingCharacters = true;
+            config.allowRepeatingSets = false;
+            config.enabledCharacterSets = ["UPPERCASE", "DIGITS"];
+            const work = [];
+            for (let i = 0; i < 200; i += 1) {
+                work.push(generateCharacterBasedPassword(this.genericConfig));
+            }
+            return Promise.all(work).then(passwords => {
+                passwords.forEach(password => {
+                    expect(password).to.have.lengthOf(20);
+                    expect(password).to.not.match(/[A-Z]{2}|[0-9]{2}/);
+                });
+            });
+        });
+
         it("rejects when too many tries for generating a password", function() {
             this.genericConfig.randomCharacters.enabledCharacterSets = [
                 "SPACE"

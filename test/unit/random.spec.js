@@ -33,6 +33,28 @@ describe("random", function() {
             });
         });
 
+        it("includes both bounds, each value about equally often", function() {
+            return generateRandomNumbers(0, 9, 20000).then(nums => {
+                const counts = new Array(10).fill(0);
+                nums.forEach(num => {
+                    counts[num] += 1;
+                });
+                // 2,000 expected per value, standard deviation about 42
+                counts.forEach(count => {
+                    expect(count)
+                        .to.be.above(1700)
+                        .and.below(2300);
+                });
+            });
+        });
+
+        it("can return the upper bound of a two-value range", function() {
+            return generateRandomNumbers(5, 6, 200).then(nums => {
+                expect(nums).to.include(5);
+                expect(nums).to.include(6);
+            });
+        });
+
         it("generates the correct number of random numbers", function() {
             return generateRandomNumbers(0, 50, 8).then(nums => {
                 expect(nums).to.have.lengthOf(8);
