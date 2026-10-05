@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+ * Word passwords use the 8,192-word list (Orchard Street Medium, prepared upstream as `words2.json` but never switched on) instead of the 1,700-word one: 13 bits per word instead of 10.7, so 4 words give 52 bits instead of 43. Words are 3 to 10 letters, a to z. The old list is removed
  * Fix biased passwords: the last character of every set (`Z`, `z`, `9`, `-`, ...) and the last word of the list never came out. Random numbers are now uniform over both bounds (rejection sampling over `crypto.getRandomValues`), which replaces `brorand`
  * Character sets are now picked exactly as often as their frequency says (the first set got one extra share, the last one less: `_-` came out 2.4% of the time instead of 7%)
  * Pick the character sets for a password in one batch instead of one per round, so long passwords (around 1,000 characters and up) no longer fail with `MAX_RETRIES`

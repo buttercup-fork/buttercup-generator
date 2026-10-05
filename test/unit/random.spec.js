@@ -78,5 +78,19 @@ describe("random", function() {
                 });
             });
         });
+
+        it("picks from the 8,192-word list (13 bits per word)", function() {
+            const list = require("../../resources/words.json");
+            expect(list).to.have.lengthOf(8192);
+            expect(new Set(list).size).to.equal(8192);
+            list.forEach(word => {
+                expect(word).to.match(/^[a-z]{3,10}$/);
+            });
+            return getRandomWords(200).then(words => {
+                words.forEach(word => {
+                    expect(list).to.include(word);
+                });
+            });
+        });
     });
 });
