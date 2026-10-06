@@ -6,7 +6,7 @@ const {
     UNDERSCORE_DASH,
     BRACES,
     QUOTES,
-    SYMBOLS
+    SYMBOLS,
 } = require("./sets.js");
 
 const DEFAULT_CHAR_LENGTH = 20;
@@ -17,7 +17,7 @@ function generateDefaultConfig() {
         mode: "characters",
         randomWords: {
             length: DEFAULT_WORD_LENGTH,
-            separator: "-"
+            separator: "-",
         },
         randomCharacters: {
             length: DEFAULT_CHAR_LENGTH,
@@ -31,18 +31,18 @@ function generateDefaultConfig() {
                 UNDERSCORE_DASH,
                 BRACES,
                 QUOTES,
-                SYMBOLS
+                SYMBOLS,
             },
             enabledCharacterSets: [
                 "UPPERCASE",
                 "LOWERCASE",
                 "DIGITS",
-                "UNDERSCORE_DASH"
-            ]
-        }
+                "UNDERSCORE_DASH",
+            ],
+        },
     };
 }
 
 module.exports = {
-    generateDefaultConfig
+    generateDefaultConfig,
 };

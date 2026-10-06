@@ -3,9 +3,9 @@ const words = require("../resources/words.json");
 
 const UINT32_RANGE = 0x100000000;
 
-const __builtInRNG = items => {
+const __builtInRNG = (items) => {
     return Promise.resolve(
-        items.map(item => getRandomInteger(item.min, item.max))
+        items.map((item) => getRandomInteger(item.min, item.max)),
     );
 };
 
@@ -18,7 +18,7 @@ function generateRandomBatch(items) {
 function generateRandomNumbers(lowerBound, upperBound, count = 1) {
     if (count < 1) {
         throw new Error(
-            `Must generate at least 1 random number: ${count} requested`
+            `Must generate at least 1 random number: ${count} requested`,
         );
     }
     const work = [];
@@ -35,7 +35,7 @@ function generateRandomNumbers(lowerBound, upperBound, count = 1) {
 function getRandomInteger(min, max) {
     if (!Number.isInteger(min) || !Number.isInteger(max) || max < min) {
         throw new Error(
-            `Invalid boundaries for random number: ${min} - ${max}`
+            `Invalid boundaries for random number: ${min} - ${max}`,
         );
     }
     const range = max - min + 1;
@@ -44,18 +44,18 @@ function getRandomInteger(min, max) {
     } else if (range > UINT32_RANGE) {
         throw new Error(`Random number range too large: ${min} - ${max}`);
     }
-    const limit = UINT32_RANGE - UINT32_RANGE % range;
+    const limit = UINT32_RANGE - (UINT32_RANGE % range);
     const value = new Uint32Array(1);
     do {
         webcrypto.getRandomValues(value);
     } while (value[0] >= limit);
-    return min + value[0] % range;
+    return min + (value[0] % range);
 }
 
 function getRandomWords(count) {
     if (count < 1) {
         throw new Error(
-            `Must generate at least 1 random word: ${count} requested`
+            `Must generate at least 1 random word: ${count} requested`,
         );
     }
     const wordCount = words.length;
@@ -64,8 +64,8 @@ function getRandomWords(count) {
     for (let i = 0; i < count; i += 1) {
         work.push({ min: 0, max: wordCount - 1 });
     }
-    return generateRandomNumberBatch(work).then(indexes =>
-        indexes.map(index => words[index])
+    return generateRandomNumberBatch(work).then((indexes) =>
+        indexes.map((index) => words[index]),
     );
 }
 
@@ -82,5 +82,5 @@ module.exports = {
     generateRandomNumbers,
     getRandomWords,
     getRNG,
-    setRNG
+    setRNG,
 };

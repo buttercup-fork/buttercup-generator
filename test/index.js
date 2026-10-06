@@ -5,5 +5,5 @@ const { expect } = chai;
 chai.use(chaiAsPromised);
 
 Object.assign(global, {
-    expect
+    expect,
 });

@@ -5,5 +5,5 @@ const { setRNG } = require("./random.js");
 module.exports = {
     generatePassword,
     getConfig,
-    setRNG
+    setRNG,
 };
