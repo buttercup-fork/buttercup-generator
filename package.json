@@ -21,9 +21,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/buttercup/buttercup-generator.git"
+    "url": "git+https://github.com/buttercup-fork/buttercup-generator.git"
   },
-  "author": "Buttercup <info@buttercup.pw>",
+  "author": "Buttercup <buttercup@codekunde.net>",
+  "bugs": {
+    "url": "https://github.com/buttercup-fork/buttercup-generator/issues"
+  },
+  "homepage": "https://github.com/buttercup-fork/buttercup-generator#readme",
   "license": "MIT",
   "devDependencies": {
     "c8": "^12.0.0",

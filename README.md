@@ -1,8 +1,10 @@
-# Buttercup Password Generator 
+# Buttercup Password Generator
 
-[![Build Status](https://travis-ci.org/buttercup/buttercup-generator.svg?branch=master)](https://travis-ci.org/buttercup/buttercup-generator) [![npm version](https://badge.fury.io/js/%40buttercup%2Fgenerator.svg)](https://www.npmjs.com/package/@buttercup/generator)
+**CodeKunde fork** of [buttercup/buttercup-generator](https://github.com/buttercup/buttercup-generator), from 2.0.0. It runs straight from `source/` (no build step) and isn't on npm; the apps install it from git (`npm install github:buttercup-fork/buttercup-generator --save`). See the [changelog](CHANGELOG.md).
 
-A password generator that's used in [Buttercup](https://github.com/buttercup).
+[![Buttercup](images/buttercup-slim.svg)](https://buttercup.codekunde.net) [![Tests](https://github.com/buttercup-fork/buttercup-generator/actions/workflows/test.yml/badge.svg)](https://github.com/buttercup-fork/buttercup-generator/actions/workflows/test.yml)
+
+A password generator that's used in [Buttercup](https://buttercup.codekunde.net).
 
 ## Usage
 You can generate a generic password by simply running the following:
@@ -82,5 +84,5 @@ setRNG(items => {
 Install the library by running:
 
 ```shell
-npm install @buttercup/generator --save
+npm install github:buttercup-fork/buttercup-generator --save
 ```
