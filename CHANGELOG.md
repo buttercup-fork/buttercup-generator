@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+ * Prepared for GitHub (`buttercup-fork`): the README installs from git and drops the Travis and npm badges, `package.json` points `repository`, `bugs` and `homepage` at the fork (and no longer lists `buttercup.pw`), and the workflow runs on branch pushes only (tags start no run)
  * **Breaking** (building from source): requires NodeJS 22 or newer (`engines`)
  * No runtime dependencies: `deep-freeze` is replaced by `Object.freeze` on the character sets and on each set (still frozen at both levels)
  * Dev tooling: mocha 5 → 12, prettier 1 → 3 (code reformatted, `prettier-check` dropped), coverage with `c8`, lint-staged 10 → 16, husky 5 → 4 (the version whose `package.json` hook config the repo uses), `np` removed; `npm audit` clean
