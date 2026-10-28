@@ -25,7 +25,7 @@ Errors may occur for a variety of reasons, primarily due to user options being t
 
  * `BAD_MODE`: An invalid generation mode was selected.
  * `NO_CHARSETS`: No character sets were enabled - so no password could be generated.
- * `MAX_RETRIES`: An attempt at generating a password was made, but due to the selected character sets, restrictive repeat rules (`config.randomCharacters.allowRepeatingCharacters` and `config.randomCharacters.allowRepeatingSets`) and random chance, no password could be generated within the allowed number of retries.
+ * `MAX_RETRIES`: The selected character sets and repeat rules (`config.randomCharacters.allowRepeatingCharacters` and `config.randomCharacters.allowRepeatingSets`) can't give a password: only one character (for example only Space) while characters may not repeat, or only one set while sets may not repeat. Such options are refused at once. A character that clashes with the one before it is drawn again on its own, so options that can give a password practically always do.
 
 ### Configuration
 After getting a configuration object by running `getConfig()`, you can set `config.mode` to one of the two following behaviours:

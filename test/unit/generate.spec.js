@@ -3,6 +3,7 @@ const {
     generateRandomWordPassword,
 } = require("../../source/generate.js");
 const { generateDefaultConfig } = require("../../source/config.js");
+const { setRNG } = require("../../source/random.js");
 
 describe("generate", function () {
     describe("generateCharacterBasedPassword", function () {
@@ -110,14 +111,104 @@ describe("generate", function () {
             });
         });
 
-        it("rejects when too many tries for generating a password", function () {
+        it("refuses a single character when characters may not repeat (B-666)", function () {
             this.genericConfig.randomCharacters.enabledCharacterSets = [
                 "SPACE",
             ];
-            const work = generateCharacterBasedPassword(this.genericConfig);
-            return expect(work).to.eventually.be.rejectedWith(
-                /Maximum.+exceeded/i,
+            return generateCharacterBasedPassword(this.genericConfig).then(
+                () => {
+                    throw new Error("Should have failed");
+                },
+                (err) => {
+                    expect(err.code).to.equal("MAX_RETRIES");
+                    expect(err.message).to.match(/Only one character/);
+                },
             );
+        });
+
+        it("refuses a single set when sets may not repeat (B-666)", function () {
+            const config = this.genericConfig.randomCharacters;
+            config.allowRepeatingSets = false;
+            config.enabledCharacterSets = ["DIGITS"];
+            return generateCharacterBasedPassword(this.genericConfig).then(
+                () => {
+                    throw new Error("Should have failed");
+                },
+                (err) => {
+                    expect(err.code).to.equal("MAX_RETRIES");
+                    expect(err.message).to.match(/Only one character set/);
+                },
+            );
+        });
+
+        it("allows a one-character password from a single character (B-666)", function () {
+            const config = this.genericConfig.randomCharacters;
+            config.enabledCharacterSets = ["SPACE"];
+            config.length = 1;
+            return generateCharacterBasedPassword(this.genericConfig).then(
+                (password) => {
+                    expect(password).to.equal(" ");
+                },
+            );
+        });
+
+        it("generates without neighbours that repeat for every set desktop offers (B-666)", function () {
+            // The review measured these failing up to 100 % of the time
+            const choices = [
+                ["UNDERSCORE_DASH"],
+                ["SPACE", "DIGITS"],
+                [
+                    "UPPERCASE",
+                    "LOWERCASE",
+                    "DIGITS",
+                    "UNDERSCORE_DASH",
+                    "SPACE",
+                ],
+                ["SPACE", "UNDERSCORE_DASH", "QUOTES"],
+            ];
+            const config = this.genericConfig.randomCharacters;
+            config.length = 50;
+            const work = [];
+            choices.forEach((sets) => {
+                for (let i = 0; i < 100; i += 1) {
+                    work.push(
+                        generateCharacterBasedPassword({
+                            ...this.genericConfig,
+                            randomCharacters: {
+                                ...config,
+                                enabledCharacterSets: sets,
+                            },
+                        }),
+                    );
+                }
+            });
+            return Promise.all(work).then((passwords) => {
+                expect(passwords).to.have.lengthOf(400);
+                passwords.forEach((password) => {
+                    expect(password).to.have.lengthOf(50);
+                    expect(password).to.not.match(/(.)\1/);
+                });
+            });
+        });
+
+        it("gives up after the maximum number of redraws", function () {
+            // An RNG that always draws the first value: every character is
+            // "0", so no redraw can differ from the one before
+            setRNG((items) => Promise.resolve(items.map((item) => item.min)));
+            this.genericConfig.randomCharacters.enabledCharacterSets = [
+                "DIGITS",
+            ];
+            return generateCharacterBasedPassword(this.genericConfig)
+                .then(
+                    () => {
+                        throw new Error("Should have failed");
+                    },
+                    (err) => {
+                        expect(err.code).to.equal("MAX_RETRIES");
+                        expect(err.message).to.match(/Maximum.+exceeded/i);
+                    },
+                )
+                .finally(() => setRNG(null));
         });
     });
 

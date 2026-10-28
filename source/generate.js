@@ -4,9 +4,18 @@ const {
     getRandomWords,
 } = require("./random.js");
 const { generateDefaultConfig } = require("./config.js");
-const { removeIdenticalNeighbours } = require("./tools.js");
 
+// Redraws of one character before giving up. Options that can pass are
+// refused up front when they can't, so this is only a safety limit
 const MAX_RETRY_CALLS = 1000;
+
+function tooLimitedError(reason) {
+    const error = new Error(
+        `Unable to generate password: ${reason}. Character set options may be too limited.`,
+    );
+    error.code = "MAX_RETRIES";
+    return error;
+}
 
 function chooseRandomCharacterSets(characterSetConfigurations, count) {
     const totalLength = characterSetConfigurations.reduce(
@@ -40,58 +49,74 @@ function generateCharacterBasedPassword(config) {
         return Promise.reject(noCharSetsError);
     }
     const targetLength = randomCharConfig.length;
-    const buildPasswordContents = (currentParts = [], calls = 1) => {
-        if (calls > MAX_RETRY_CALLS) {
-            const maxRetryErr = new Error(
-                `Unable to generate password: Maximum generation tries exceeded (${MAX_RETRY_CALLS}). Character set options may be too limited.`,
-            );
-            maxRetryErr.code = "MAX_RETRIES";
-            throw maxRetryErr;
-        }
-        if (currentParts.length < targetLength) {
-            const charactersNeeded = targetLength - currentParts.length;
-            return chooseRandomCharacterSets(characterSets, charactersNeeded)
-                .then((sets) => {
-                    // Checked together with the parts so far: the first new
-                    // set may equal the last one already chosen
-                    const parts = [...currentParts, ...sets];
-                    return randomCharConfig.allowRepeatingSets
-                        ? parts
-                        : removeIdenticalNeighbours(parts);
-                })
-                .then((parts) => buildPasswordContents(parts, calls + 1));
-        }
-        return currentParts;
-    };
-    const transformContentsToCharacters = (passwordParts, calls = 1) => {
-        if (calls > MAX_RETRY_CALLS) {
-            const maxRetryErr = new Error(
-                `Unable to generate password: Maximum generation tries exceeded (${MAX_RETRY_CALLS}). Character set options may be too limited.`,
-            );
-            maxRetryErr.code = "MAX_RETRIES";
-            throw maxRetryErr;
-        }
-        return generateRandomBatch(
-            passwordParts.map((charSet) => ({
-                min: 0,
-                max: charSet.set.length - 1,
-            })),
-        )
-            .then((randomIndexes) =>
-                randomIndexes.map(
-                    (randomIndex, partIndex) =>
-                        passwordParts[partIndex].set[randomIndex],
+    const { allowRepeatingCharacters, allowRepeatingSets } = randomCharConfig;
+    // Options under which no two neighbours can ever differ as required
+    if (targetLength > 1) {
+        if (!allowRepeatingSets && characterSets.length === 1) {
+            return Promise.reject(
+                tooLimitedError(
+                    "Only one character set, and the same set may not be used twice in a row",
                 ),
-            )
-            .then((characters) => {
-                const password = characters.join("");
-                return !randomCharConfig.allowRepeatingCharacters &&
-                    /(.)\1/.test(password)
-                    ? transformContentsToCharacters(passwordParts, calls + 1)
-                    : password;
-            });
-    };
-    return buildPasswordContents().then(transformContentsToCharacters);
+            );
+        }
+        const characters = new Set(
+            characterSets.flatMap((charSet) => charSet.set.split("")),
+        );
+        if (!allowRepeatingCharacters && characters.size === 1) {
+            return Promise.reject(
+                tooLimitedError(
+                    "Only one character, and the same character may not be used twice in a row",
+                ),
+            );
+        }
+    }
+    // A character may follow the one before it when the repeat rules allow
+    const canFollow = (previous, part) =>
+        (allowRepeatingSets || part.charSet !== previous.charSet) &&
+        (allowRepeatingCharacters || part.character !== previous.character);
+    // Draw set and character for every position at once, then go from left
+    // to right and draw again only where a part can't follow the one before.
+    // Each part is drawn independently, so keeping the first draw that can
+    // follow gives the same choice as drawing until one can. (B-666: the
+    // whole password used to be drawn again on any clash, which almost never
+    // passed for some sets, and never for a one-character set like Space)
+    return drawParts(characterSets, targetLength).then(async (parts) => {
+        for (let index = 1; index < parts.length; index += 1) {
+            for (
+                let tries = 1;
+                !canFollow(parts[index - 1], parts[index]);
+                tries += 1
+            ) {
+                if (tries > MAX_RETRY_CALLS) {
+                    throw tooLimitedError(
+                        `Maximum generation tries exceeded (${MAX_RETRY_CALLS})`,
+                    );
+                }
+                [parts[index]] = await drawParts(characterSets, 1);
+            }
+        }
+        return parts.map((part) => part.character).join("");
+    });
+}
+
+/**
+ * Draw character sets (by frequency) and a character from each
+ * @param {Array.<Object>} characterSets The enabled sets
+ * @param {Number} count How many to draw
+ * @returns {Promise.<Array.<{ charSet: Object, character: String }>>}
+ * @private
+ */
+function drawParts(characterSets, count) {
+    return chooseRandomCharacterSets(characterSets, count).then((sets) =>
+        generateRandomBatch(
+            sets.map((charSet) => ({ min: 0, max: charSet.set.length - 1 })),
+        ).then((indexes) =>
+            sets.map((charSet, position) => ({
+                charSet,
+                character: charSet.set[indexes[position]],
+            })),
+        ),
+    );
 }
 
 function generatePassword(config = generateDefaultConfig()) {
