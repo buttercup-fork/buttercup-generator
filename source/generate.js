@@ -9,6 +9,29 @@ const { generateDefaultConfig } = require("./config.js");
 // refused up front when they can't, so this is only a safety limit
 const MAX_RETRY_CALLS = 1000;
 
+// Upper limits for config.randomCharacters.length and
+// config.randomWords.length (B-670)
+const MAX_CHARACTER_LENGTH = 4096;
+const MAX_WORD_LENGTH = 256;
+
+/**
+ * Check a requested length: a whole number from 1 to the limit
+ * @param {*} length The requested length
+ * @param {Number} max The largest length allowed
+ * @param {String} unit What is counted ("characters", "words")
+ * @throws {Error} With code BAD_LENGTH when the length isn't valid
+ * @private
+ */
+function checkLength(length, max, unit) {
+    if (!Number.isInteger(length) || length < 1 || length > max) {
+        const error = new Error(
+            `Unable to generate password: The length must be a whole number of ${unit} from 1 to ${max}`,
+        );
+        error.code = "BAD_LENGTH";
+        throw error;
+    }
+}
+
 function tooLimitedError(reason) {
     const error = new Error(
         `Unable to generate password: ${reason}. Character set options may be too limited.`,
@@ -34,8 +57,10 @@ function chooseRandomCharacterSets(characterSetConfigurations, count) {
     );
 }
 
-function generateCharacterBasedPassword(config) {
+// async: every error is a rejection, none is thrown synchronously (B-670)
+async function generateCharacterBasedPassword(config) {
     const { randomCharacters: randomCharConfig } = config;
+    checkLength(randomCharConfig.length, MAX_CHARACTER_LENGTH, "characters");
     const characterSets = Object.keys(randomCharConfig.characterSets)
         .filter((setName) =>
             randomCharConfig.enabledCharacterSets.includes(setName),
@@ -119,7 +144,9 @@ function drawParts(characterSets, count) {
     );
 }
 
-function generatePassword(config = generateDefaultConfig()) {
+// async: BAD_MODE and a bad length are rejections like the other errors,
+// not synchronous throws (B-670)
+async function generatePassword(config = generateDefaultConfig()) {
     switch (config.mode) {
         case "characters":
             return generateCharacterBasedPassword(config);
@@ -135,9 +162,10 @@ function generatePassword(config = generateDefaultConfig()) {
     }
 }
 
-function generateRandomWordPassword(config) {
+async function generateRandomWordPassword(config) {
     const { randomWords: randomWordConfig } = config;
     const { length, separator } = randomWordConfig;
+    checkLength(length, MAX_WORD_LENGTH, "words");
     return getRandomWords(length).then((words) => words.join(separator));
 }
 

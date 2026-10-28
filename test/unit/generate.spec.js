@@ -1,5 +1,6 @@
 const {
     generateCharacterBasedPassword,
+    generatePassword,
     generateRandomWordPassword,
 } = require("../../source/generate.js");
 const { generateDefaultConfig } = require("../../source/config.js");
@@ -209,6 +210,82 @@ describe("generate", function () {
                     },
                 )
                 .finally(() => setRNG(null));
+        });
+    });
+
+    describe("generatePassword (B-670)", function () {
+        // Calls generatePassword, checks it didn't throw synchronously, and
+        // resolves with the rejection's error
+        function rejection(config) {
+            let result;
+            expect(() => {
+                result = generatePassword(config);
+            }).to.not.throw();
+            expect(result).to.be.an.instanceOf(Promise);
+            return result.then(
+                () => {
+                    throw new Error("Should have failed");
+                },
+                (err) => err,
+            );
+        }
+
+        it("rejects bad character lengths with BAD_LENGTH", function () {
+            const lengths = [0, -5, NaN, undefined, "abc", "20", 2.5, 4097];
+            return Promise.all(
+                lengths.map((length) => {
+                    const config = generateDefaultConfig();
+                    config.randomCharacters.length = length;
+                    return rejection(config);
+                }),
+            ).then((errors) => {
+                errors.forEach((err) => {
+                    expect(err.code).to.equal("BAD_LENGTH");
+                    expect(err.message).to.match(/from 1 to 4096/);
+                });
+            });
+        });
+
+        it("rejects bad word counts with BAD_LENGTH", function () {
+            const lengths = [0, -1, NaN, undefined, "3", 2.5, 257];
+            return Promise.all(
+                lengths.map((length) => {
+                    const config = generateDefaultConfig();
+                    config.mode = "words";
+                    config.randomWords.length = length;
+                    return rejection(config);
+                }),
+            ).then((errors) => {
+                errors.forEach((err) => {
+                    expect(err.code).to.equal("BAD_LENGTH");
+                    expect(err.message).to.match(/words from 1 to 256/);
+                });
+            });
+        });
+
+        it("rejects an unknown mode with BAD_MODE instead of throwing", function () {
+            const config = generateDefaultConfig();
+            config.mode = "emoji";
+            return rejection(config).then((err) => {
+                expect(err.code).to.equal("BAD_MODE");
+            });
+        });
+
+        it("accepts the longest lengths", function () {
+            const characters = generateDefaultConfig();
+            characters.randomCharacters.length = 4096;
+            const words = generateDefaultConfig();
+            words.mode = "words";
+            words.randomWords.length = 256;
+            return Promise.all([
+                generatePassword(characters),
+                generatePassword(words),
+                generatePassword(),
+            ]).then(([longPassword, wordPassword, defaultPassword]) => {
+                expect(longPassword).to.have.lengthOf(4096);
+                expect(wordPassword.split("-")).to.have.lengthOf(256);
+                expect(defaultPassword).to.have.lengthOf(20);
+            });
         });
     });
 
